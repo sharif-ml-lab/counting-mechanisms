@@ -84,13 +84,42 @@ def is_valid_layout(points: List[Tuple[int, int]], min_dist: int) -> bool:
     return True
 
 
-def generate_layout_inner_region(num_objects: int, min_dist: int) -> List[Tuple[int, int]]:
+def generate_layout_inner_region(
+    num_objects: int,
+    min_dist: int,
+    max_attempts: int = 100_000,
+) -> List[Tuple[int, int]]:
     """Generate layout inside inner 10x10 region (no borders)."""
     valid_positions = [(r, c) for r in range(1, 11) for c in range(1, 11)]
-    while True:
+    for _ in range(max_attempts):
         selected = random.sample(valid_positions, num_objects)
         if is_valid_layout(selected, min_dist):
             return selected
+    # Dense layouts are almost never hit by uniform sampling; search for one
+    # with randomized backtracking instead (exhaustive, so it also detects
+    # impossible settings such as 9 circles at distance 6).
+    cells = list(valid_positions)
+    random.shuffle(cells)
+
+    def extend(start: int, chosen: List[Tuple[int, int]]):
+        if len(chosen) == num_objects:
+            return chosen
+        for j in range(start, len(cells)):
+            if len(chosen) + len(cells) - j < num_objects:
+                break
+            if all(manhattan_distance(cells[j], prev) >= min_dist for prev in chosen):
+                found = extend(j + 1, chosen + [cells[j]])
+                if found:
+                    return found
+        return None
+
+    found = extend(0, [])
+    if found:
+        return found
+    raise RuntimeError(
+        f"Could not place {num_objects} circles in the inner 10x10 grid "
+        f"with Manhattan distance >= {min_dist}."
+    )
 
 
 def render_image(positions: List[Tuple[int, int]]) -> Image.Image:
