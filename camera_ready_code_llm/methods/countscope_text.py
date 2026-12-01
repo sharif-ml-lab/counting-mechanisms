@@ -5,12 +5,18 @@ import argparse
 import csv
 import os
 import re
+import sys
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+if __package__ in (None, ""):
+    # Allow `python camera_ready_code_llm/methods/countscope_text.py` (as in the README).
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from camera_ready_code_llm.data.free_form_apples import BASES, build_context
 
